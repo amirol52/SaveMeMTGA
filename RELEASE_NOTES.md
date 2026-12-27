@@ -1,3 +1,14 @@
+# SaveMeMTGA 5.2.0 · Windows x64 preview
+
+Close 5.1.0 and launch the new SaveMeMTGA.exe. Existing collection snapshots and cached images stay in place.
+
+- Visible cards without a cached image now request live artwork from Scryfall by exact name and set. The lookup verifies printing identity and falls back to set plus collector number for ambiguous printings. Unlisted IDs use the Arena ID endpoint.
+- Explicit TLS 1.2 support for Windows HTTPS requests. The loader also tries alternate image resolutions and bundled links when available.
+- Gallery and enlarged views share the persistent image cache. Decoded images are written through temporary files. Reverse faces are cached separately.
+- Missing images show a reason and retry after about 45 seconds while visible. Use **Retry art** for a manual refresh.
+
+Scryfall can see which cards you request. Ownership quantities stay local. This unsigned preview was tested under Mono using sample collection data, live image requests, scrolling and an offline restart. Native Windows behavior and game synchronization remain unverified.
+
 # SaveMeMTGA 5.1.0 · Windows x64 preview
 
 Arena Gallery now ships as **SaveMeMTGA**. The new executable, window title and Windows product metadata use the new name. Close the older app before launching. Existing snapshots and cached artwork stay in the ArenaLibrary folder, so no migration is required.

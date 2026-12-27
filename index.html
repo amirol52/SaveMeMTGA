@@ -1,8 +1,82 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SaveMeMTGA · Windows collection browser</title>
-<style>body{margin:0;background:#101923;color:#e8eff7;font:18px/1.6 system-ui}main{max-width:760px;margin:10vh auto;padding:5vw}small,a{color:#79e5c2}h1{letter-spacing:-.055em;font-size:clamp(38px,9vw,88px);line-height:1;margin:24px 0}p{max-width:620px;color:#bbcad9}.btn{display:inline-block;padding:12px 22px;background:#79e5c2;color:#102028;text-decoration:none;font-weight:700;border-radius:8px;margin:16px 0}hr{border:0;border-top:1px solid #324050;margin:36px 0}</style>
-<main><small>WINDOWS x64　 /　 PREVIEW 5.1.0</small><h1>SaveMeMTGA</h1><p>Browse your MTG Arena collection by artwork, see how many copies you own and keep browsing after the game closes.</p>
-<a class="btn" href="https://github.com/amirol52/SaveMeMTGA/releases/download/v5.1.0/SaveMeMTGA.exe" download>Download for Windows ↓</a><br><small>Unsigned executable · Requires .NET Framework 4.8</small><hr>
-<h2>First sync</h2><p>Open Decks → Collection in Arena, launch SaveMeMTGA and choose Sync now. Double-click a card to enlarge it or flip a double-faced card.</p>
-<p>The included reader accesses game memory. Images load from Scryfall. Live Windows compatibility is unverified.</p>
-<a href="https://github.com/amirol52/SaveMeMTGA/blob/main/RELEASE_NOTES.md">Release notes</a> · <a href="https://github.com/amirol52/SaveMeMTGA/blob/main/README.md">Setup and privacy</a> · <a href="https://github.com/amirol52/SaveMeMTGA/blob/main/SHA256SUMS.txt">Checksums</a>
-<p><small>Unofficial fan content. Not approved or endorsed by Wizards of the Coast. Portions © Wizards of the Coast LLC.</small></p></main></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SaveMeMTGA 5.2.0 · MTG Arena collection browser for Windows</title>
+<meta name="description" content="Browse your MTG Arena collection by artwork, check owned quantities and export a CSV. SaveMeMTGA keeps the last synced collection on your PC.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 78% 31%,#123236,transparent 50%),#0b131c;color:#eef5f8;font:16px/1.58 system-ui,sans-serif}
+main{max-width:1400px;margin:auto;padding:0 5%}
+nav,header,.tabs,footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+nav{padding:24px 0;border-bottom:1px solid #293946;font-size:14px}
+nav b{display:flex;align-items:center;gap:12px;font-size:18px;letter-spacing:-.5px}
+svg{color:#74e6c1} a{color:#88e6cd;text-underline-offset:4px}
+nav a{text-decoration:none}nav a:hover{text-decoration:underline}
+header{gap:5%;padding:clamp(40px,6vw,94px) 0}
+section{flex:0 0 36%}
+h1{font-size:clamp(44px,5.3vw,78px);line-height:1.03;letter-spacing:-.063em;margin:18px 0 24px}
+p{color:#bacad6;margin:0 0 20px}
+section p{font-size:18px;max-width:44ch}
+small{display:block;font-size:13px;color:#a4bac8}
+.label{font:bold 12px/1.4 monospace;color:#80e4c7;letter-spacing:.12em}
+.download{display:inline-flex;align-items:center;gap:18px;background:#78eac7;color:#092326;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:8px;margin:10px 0 12px}
+.download:hover{background:#b3fadd}
+figure{margin:0;flex:1;min-width:0}
+.tabs{justify-content:flex-start;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+button{color:#b9ccda;background:transparent;border:1px solid transparent;border-radius:7px;font:600 14px system-ui;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#1b3e3c;color:#99f9db;border-color:#408375}
+button:hover{color:white;border-color:#408375}
+img{display:block;width:100%;height:auto;border:1px solid #42606c;border-radius:10px;box-shadow:0 18px 42px #0005;cursor:zoom-in}
+figcaption{margin-top:14px;color:#b7c8d3;font-size:14px}
+figcaption a{white-space:nowrap}
+article{border-top:1px solid #2b3e4a;padding:32px 0;display:grid;grid-template-columns:repeat(3,1fr);gap:5%}
+h2{font-size:20px;letter-spacing:-.03em;margin:0 0 10px}
+article p{font-size:15px}
+footer{padding:24px 0 40px;border-top:1px solid #2b3e4a;flex-wrap:wrap;font-size:14px}
+footer small{max-width:65ch}
+@media(max-width:900px){header{display:block}figure{margin-top:32px}section p{max-width:60ch}article{display:block}button{font-size:13px;padding:8px}nav{padding:18px 0}h1{font-size:clamp(40px,10vw,72px)}}
+</style>
+</head>
+<body>
+<main>
+<nav><b><svg width="29" height="33" viewBox="0 0 29 33" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="5" width="19" height="26" rx="3"/><path d="M4 26H3Q1 26 1 23V4Q1 1 4 1H18M17.5 12L22 18L17.5 24L13 18Z"/></svg>SaveMeMTGA</b><a href="https://github.com/amirol52/SaveMeMTGA">GitHub ↗</a></nav>
+<header>
+<section>
+<div class="label">WINDOWS x64 &nbsp; / &nbsp; VERSION 5.2.0</div>
+<h1>Your Arena collection, offline.</h1>
+<p>Browse cards by artwork, check how many copies you own and export a CSV. Your last synced collection stays on your PC after you close MTG Arena.</p>
+<a class="download" href="https://github.com/amirol52/SaveMeMTGA/releases/download/v5.2.0/SaveMeMTGA.exe">Download for Windows <span aria-hidden="true">↓</span></a>
+<small>Windows 10 or 11 · .NET Framework 4.8 · Unsigned</small>
+</section>
+<figure>
+<div class="tabs" role="group" aria-label="Choose a screenshot">
+<button aria-pressed="true" data-file="gallery.png" data-alt="SaveMeMTGA card gallery showing artwork and owned quantities" data-caption="Check copy counts on each printing.">Gallery</button>
+<button aria-pressed="false" data-file="table.png" data-alt="Sortable collection table with set, rarity, card type and Arena ID" data-caption="Sort by quantity, set or rarity.">Table</button>
+<button aria-pressed="false" data-file="detail.png" data-alt="Affectionate Indrik enlarged above the collection gallery" data-caption="Double-click a card to read its rules.">Card detail</button>
+</div>
+<a id="open" href="gallery.png" target="_blank" rel="noopener"><img id="shot" src="gallery.png" width="1432" height="981" alt="SaveMeMTGA card gallery showing artwork and owned quantities"></a>
+<figcaption aria-live="polite"><span id="caption">Check copy counts on each printing.</span> <a id="full" href="gallery.png" target="_blank" rel="noopener">Full size ↗</a>
+<small>Sample collection · Captured in SaveMeMTGA 5.2 under Mono</small></figcaption>
+</figure>
+</header>
+<article>
+<div><h2>First sync</h2><p>Sign in to Arena and open <b>Decks → Collection</b>. Start SaveMeMTGA and select <b>Sync now</b>. The app checks again every minute while Arena runs.</p></div>
+<div><h2>New in 5.2.0</h2><p>As you scroll, the app looks up missing images by name and set on Scryfall. Cached images stay available offline. Select <b>Retry art</b> to reload missing cards.</p><a href="https://github.com/amirol52/SaveMeMTGA/releases/tag/v5.2.0">Release notes and files ↗</a></div>
+<div><h2>What stays local</h2><p>The bundled reader accesses Arena’s memory. Your counts stay on your PC. Scryfall receives card lookups and artwork requests.</p><a href="https://github.com/amirol52/SaveMeMTGA#privacy-and-limitations">Privacy and limitations ↗</a></div>
+</article>
+<footer><small>Unofficial fan content. Not approved or endorsed by Wizards of the Coast. Portions © Wizards of the Coast LLC. Card data and images via Scryfall.</small><a href="https://github.com/amirol52/SaveMeMTGA/blob/main/SHA256SUMS.txt">Verify downloads</a></footer>
+</main>
+<script>
+const buttons=document.querySelectorAll('.tabs button');
+for(const button of buttons)button.onclick=()=>{
+ for(const option of buttons)option.setAttribute('aria-pressed',String(option===button));
+ const {file,alt,caption}=button.dataset;
+ const image=document.getElementById('shot');
+ image.src=file;image.alt=alt;
+ document.getElementById('open').href=document.getElementById('full').href=file;
+ document.getElementById('caption').textContent=caption;
+};
+</script>
+</body></html>

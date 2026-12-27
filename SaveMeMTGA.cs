@@ -16,7 +16,7 @@ using System.Text;
 
 [assembly: AssemblyTitle("SaveMeMTGA")]
 [assembly: AssemblyProduct("SaveMeMTGA")]
-[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
 class Library:Form {
  static string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ArenaLibrary");
  static string file=Path.Combine(dir,"Owned.json");
@@ -62,6 +62,17 @@ class Library:Form {
  var toggle=action("Table",()=>{});
  toggle.Click+=(s,e)=>{gallery=!gallery;host.Visible=gallery;grid.Visible=!gallery;toggle.Text=gallery?"Table":"Gallery";if(gallery)LayoutCards();else Details();};
  top.Controls.AddRange(new Control[]{toggle,action("−",()=>{cell=Math.Max(145,cell-40);LayoutCards();}),action("+",()=>{cell=Math.Min(300,cell+40);LayoutCards();})});
+ var retry=action("Retry art",()=>{failed.Clear();errors.Clear();wall.Invalidate();});
+ top.Controls.Add(retry);
+ retryArt.Tick+=(s,e)=>{
+  if(gallery&&failed.Count>0){
+   int first=bar.Value/height*cols;
+   if(view.Skip(first).Take((wall.Height/height+2)*cols).Any(k=>failed.ContainsKey(k)&&failed[k]<=DateTime.UtcNow&&!loading.Contains(k)))wall.Invalidate();
+  }
+  if(cacheWarning){status.Text="Images loaded but could not be saved. Check the Images folder permissions.";cacheWarning=false;}
+ };
+ Shown+=(s,e)=>retryArt.Start();
+ FormClosed+=(s,e)=>retryArt.Dispose();
  grid.Visible=false;
  host.Controls.Add(wall);host.Controls.Add(bar);
  wall.Resize+=(s,e)=>LayoutCards();
@@ -83,13 +94,13 @@ class Library:Form {
  for(int i=first;i<end;i++){
  string id=view[i];int x=left+i%cols*width+8,y=i/cols*height-bar.Value+7;
  var rect=new Rectangle(x,y,width-16,height-38);
- if(rect.Width<1)continue;
+ if(rect.Width<1||rect.Top>=wall.Height||rect.Bottom<=0)continue;
  if(images.TryGetValue(id,out var img))g.DrawImage(img,rect);
  else{
  using(var b=new SolidBrush(panel))g.FillRectangle(b,rect);
  TextRenderer.DrawText(g,meta(id)[0],Font,Rectangle.Inflate(rect,-8,-8),ForeColor,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix);
- if(failed.ContainsKey(id))TextRenderer.DrawText(g,"Image unavailable",Font,rect,mint,TextFormatFlags.Bottom|TextFormatFlags.HorizontalCenter);
- if(meta(id).Length>7&&!loading.Contains(id)&&(!failed.ContainsKey(id)||failed[id]<DateTime.UtcNow))LoadTile(id);
+ TextRenderer.DrawText(g,errors.ContainsKey(id)?errors[id]:"Loading…",Font,new Rectangle(x,y+7,rect.Width,26),mint,TextFormatFlags.EndEllipsis|TextFormatFlags.HorizontalCenter|TextFormatFlags.NoPrefix);
+ if(!loading.Contains(id)&&(!failed.ContainsKey(id)||failed[id]<DateTime.UtcNow))LoadTile(id);
  }
  if(selected==i)using(var pen=new Pen(mint,2))g.DrawRectangle(pen,Rectangle.Inflate(rect,2,2));
  var tag=new Rectangle(rect.Right-62,rect.Bottom-29,59,26);
@@ -109,39 +120,131 @@ class Library:Form {
  static Bitmap Decode(byte[] bytes){
  using(var stream=new MemoryStream(bytes))using(var original=Image.FromStream(stream))return new Bitmap(original);
  }
+ // One lookup per uncached printing. Keep the second face URL for the preview.
+ public class ArtUris { public string normal {get;set;} public string large {get;set;} public string small {get;set;} }
+ public class CardArt {
+  public string name {get;set;} public string set {get;set;} public string collector_number {get;set;}
+  public uint? arena_id {get;set;} public ArtUris image_uris {get;set;} public CardArt[] card_faces {get;set;}
+ }
+ static readonly Dictionary<string,CardArt> resolved=new Dictionary<string,CardArt>();
+ static readonly object apiLock=new object();
+ static readonly object[] locks=Enumerable.Range(0,37).Select(i=>new object()).ToArray();
+ static DateTime nextCall=DateTime.MinValue, resume=DateTime.MinValue;
+ static byte[] Request(string url,bool api){
+  if(api){
+   lock(apiLock){
+    if(DateTime.UtcNow<resume)throw new IOException("Scryfall rate limit");
+    int wait=(int)(nextCall-DateTime.UtcNow).TotalMilliseconds;
+    if(wait>0)Thread.Sleep(Math.Min(wait,200));
+    nextCall=DateTime.UtcNow.AddMilliseconds(165);
+   }
+  }
+  var req=(HttpWebRequest)WebRequest.Create(url);
+  req.UserAgent="SaveMeMTGA/5.2.0 (+https://github.com/amirol52/SaveMeMTGA)";
+  req.Accept=api?"application/json":"image/jpeg, image/*;q=0.9";
+  req.Timeout=12000;req.ReadWriteTimeout=12000;
+  req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
+  try{
+   using(var res=(HttpWebResponse)req.GetResponse())
+   using(var input=res.GetResponseStream())
+   using(var bytes=new MemoryStream()){
+    input.CopyTo(bytes);return bytes.ToArray();
+   }
+  }catch(WebException ex){
+   using(var res=ex.Response as HttpWebResponse){
+    if(res==null)throw new IOException(ex.Status.ToString(),ex);
+    if((int)res.StatusCode==429){
+     int seconds;
+     if(!int.TryParse(res.Headers["Retry-After"],out seconds))seconds=60;
+     lock(apiLock)resume=DateTime.UtcNow.AddSeconds(Math.Max(60,seconds));
+    }
+    throw new IOException("HTTP "+(int)res.StatusCode,ex);
+   }
+  }
+ }
+ static CardArt Lookup(string id,string[] m){
+  lock(resolved)if(resolved.TryGetValue(id,out var hit))return hit;
+  string root="https://api.scryfall.com/cards/";
+  string set=Uri.EscapeDataString(m[1]),number=Uri.EscapeDataString(m[2]);
+  bool known=m[1].Length>0&&m[2].Length>0;
+  string[] queries=known?new[]{"named?exact="+Uri.EscapeDataString(m[0])+"&set="+set,set+"/"+number}:new[]{"arena/"+id};
+  Exception last=null;
+  foreach(string query in queries){
+   try{
+    var card=Json().Deserialize<CardArt>(Encoding.UTF8.GetString(Request(root+query,true)));
+    if(card==null||!(card.arena_id?.ToString()==id||
+      (known&&string.Equals(card.set,m[1],StringComparison.OrdinalIgnoreCase)&&card.collector_number==m[2])))
+     throw new InvalidDataException("Printing mismatch");
+    lock(resolved)resolved[id]=card;
+    return card;
+   }catch(Exception ex){
+    last=ex;
+    if(ex.Message.StartsWith("HTTP ")&&ex.Message!="HTTP 404")break;
+    if(ex.InnerException is WebException&&ex.Message!="HTTP 404")break;
+   }
+  }
+  throw last??new InvalidDataException("No printing found");
+ }
  static Bitmap GetImage(string id,int face){
- var folder=Path.Combine(dir,"Images");
- string path=Path.Combine(folder,id+"-"+face+".jpg");
- if(File.Exists(path))try{return Decode(File.ReadAllBytes(path));}catch{}
- string url=meta(id)[7+face];
- if(!url.StartsWith("https://cards.scryfall.io/",StringComparison.Ordinal))throw new InvalidDataException();
- using(var client=new WebClient()){
- client.Headers[HttpRequestHeader.UserAgent]="SaveMeMTGA/5.1 (Windows desktop)";
- client.Headers[HttpRequestHeader.Accept]="image/jpeg";
- byte[] data=client.DownloadData(url);
- Bitmap result=Decode(data);
- try{Directory.CreateDirectory(folder);File.WriteAllBytes(path,data);}catch(IOException){}catch(UnauthorizedAccessException){}
- return result;
- }}
+  lock(locks[uint.Parse(id)%locks.Length]){
+   var folder=Path.Combine(dir,"Images");
+   string path=Path.Combine(folder,id+"-"+face+".jpg");
+   if(File.Exists(path))try{return Decode(File.ReadAllBytes(path));}catch(Exception){}
+   var m=meta(id);
+   var links=new List<string>();
+   string reason="No artwork";
+   try{
+    var card=Lookup(id,m);
+    var art=face==0?card.image_uris:null;
+    if(art==null&&card.card_faces!=null&&face<card.card_faces.Length)art=card.card_faces[face].image_uris;
+    if(art!=null)links.AddRange(new[]{art.normal,art.large,art.small});
+   }catch(Exception ex){reason=ex.Message;}
+   if(m.Length>7+face)links.Add(m[7+face]);
+   foreach(var url in links.Where(u=>u!=null&&u.StartsWith("https://cards.scryfall.io/",StringComparison.OrdinalIgnoreCase)).Distinct()){
+    Bitmap result;
+    byte[] data;
+    try{
+     data=Request(url,false);
+     result=Decode(data);
+    }catch(Exception ex){
+     reason=ex.Message;
+     if(ex.InnerException is WebException&&reason!="HTTP 404")break;
+     continue;
+    }
+    string temp=path+".tmp";
+    try{
+     Directory.CreateDirectory(folder);
+     File.WriteAllBytes(temp,data);
+     if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);
+    }catch(IOException){cacheWarning=true;}catch(UnauthorizedAccessException){cacheWarning=true;}
+    return result;
+   }
+   lock(resolved)resolved.Remove(id);
+   throw new IOException(reason);
+  }
+ }
+ static volatile bool cacheWarning;
+ System.Windows.Forms.Timer retryArt=new System.Windows.Forms.Timer{Interval=3000};
+ Dictionary<string,string> errors=new Dictionary<string,string>();
  async void LoadTile(string id){
  loading.Add(id);
  await Task.Yield();
  await gate.WaitAsync();
  try{
  int first=bar.Value/height*cols;
- if(IsDisposed||!gallery||!view.Skip(first).Take((wall.Height/height+2)*cols).Contains(id))return;
+ if(IsDisposed||!gallery||!view.Skip(first).Take(((wall.Height+bar.Value%height+height-1)/height)*cols).Contains(id))return;
  var img=await Task.Run(()=>GetImage(id,0));
  if(IsDisposed){img.Dispose();return;}
  if(images.Count>=96){
  var keep=new HashSet<string>(view.Skip(bar.Value/height*cols).Take((wall.Height/height+2)*cols));
  foreach(var k in images.Keys.Where(k=>!keep.Contains(k)).Take(36).ToArray()){images[k].Dispose();images.Remove(k);}
  }
- images[id]=img;failed.Remove(id);
- }catch{failed[id]=DateTime.UtcNow.AddMinutes(1);}
+ images[id]=img;failed.Remove(id);errors.Remove(id);
+ }catch(Exception ex){failed[id]=DateTime.UtcNow.AddSeconds(45);errors[id]=ex.Message;}
  finally{gate.Release();loading.Remove(id);if(!IsDisposed)wall.Invalidate();}
  }
  async void Preview(string id){
- var m=meta(id);if(m.Length<8)return;
+ var m=meta(id);
  var f=new Form{Text=m[0]+"  •  "+owned[id]+" owned",BackColor=bg,ClientSize=new Size(488,730),StartPosition=FormStartPosition.CenterParent,TopMost=TopMost};
  var pic=new PictureBox{Dock=DockStyle.Fill,SizeMode=PictureBoxSizeMode.Zoom};
  int face=0;
@@ -149,14 +252,14 @@ class Library:Form {
  async Task ShowFace(){
  b.Enabled=false;
  try{var img=await Task.Run(()=>GetImage(id,face));if(f.IsDisposed){img.Dispose();return;}pic.Image?.Dispose();pic.Image=img;}
- catch{if(!f.IsDisposed)f.Text="Image unavailable • "+m[0];}
+ catch(Exception ex){if(!f.IsDisposed)f.Text=m[0]+" • "+ex.Message;}
  finally{if(!f.IsDisposed)b.Enabled=true;}
  }
  b.Click+=async(s,e)=>{face=1-face;await ShowFace();};
  f.Controls.Add(pic);f.Controls.Add(b);f.FormClosed+=(s,e)=>pic.Image?.Dispose();f.Show(this);await ShowFace();
  }
  public Library(){
- Text="SaveMeMTGA  •  Local collection"; Font=new Font("Segoe UI",10);
+ Text="SaveMeMTGA 5.2  •  Local collection"; Font=new Font("Segoe UI",10);
  BackColor=bg;ForeColor=Color.WhiteSmoke;Padding=new Padding(18);MinimumSize=new Size(720,550);Size=new Size(1180,850);
  StartPosition=FormStartPosition.CenterScreen;
  var top=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,WrapContents=true,Padding=new Padding(0,4,0,6)};
@@ -283,6 +386,7 @@ class Library:Form {
  finally{busy=false;sync.Enabled=true;}
  }
  [STAThread]static void Main(){
+ ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
  Application.EnableVisualStyles();
  using(var mutex=new Mutex(true,"Local\\ArenaLibraryDesktop4",out bool first)){
  if(!first){MessageBox.Show("SaveMeMTGA is already open.");return;}
