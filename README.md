@@ -1,12 +1,28 @@
-# SaveMeMTGA 5.2.0
+# SaveMeMTGA 5.3.0
 
 Browse the MTG Arena cards you own while playing or after closing the game. Each printing has its own count. Switch to the table to sort, or export your full inventory as CSV.
 
-[Download SaveMeMTGA.exe](https://github.com/amirol52/SaveMeMTGA/releases/download/v5.2.0/SaveMeMTGA.exe) · [Release notes](RELEASE_NOTES.md) · [Checksums](SHA256SUMS.txt)
+[Download SaveMeMTGA.exe](https://github.com/amirol52/SaveMeMTGA/releases/download/v5.3.0/SaveMeMTGA.exe) · [Release notes](RELEASE_NOTES.md) · [Checksums](SHA256SUMS.txt)
+
+## Filter the gallery or table
+
+For example, choose **Red**, mana value **2**, **Instant** and **Foundations (FDN)** to find cards such as Abrade in that set. The totals show how many printings match and how many copies you own of those printings. Switching between gallery and table keeps your filters.
+
+- **Color** — Pick one or more colors. **Any color** matches at least one selected color. **All selected** requires every selected color. **Exact colors** excludes extra colors. **Produces** checks what mana the card can make. **Colorless** and **Multi** are separate choices.
+- **Mana value** — Select one or more values from 0 through 6, or **7+**. **X** includes cards with X in the cost. For example, a card costing X and one red mana matches both **1** and **X**.
+- **Exact cost** — Enter the symbols in printed order, such as `1WW`, `XG` or `{1}{U/R}`. You can match either cost when the catalog lists two costs separated by `//`.
+- **Card type** — Choose a type such as Creature, Land or Instant. The menu also includes Legendary, Basic and Snow. A card with several types matches any of its listed types. Use Search for a subtype such as Elf.
+- **Set** — Pick a set by name and code. Only sets represented in your saved collection appear.
+
+Combine these filters with search, copy count and rarity. Click a highlighted button to deselect it or use **Clear filters** to show everything. **Export CSV** still exports the full collection. Unknown Arena IDs remain visible when no filters are active.
+
+[![White creatures with mana values 2, 3 or 5](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/filtered.png)](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/filtered.png)
+
+[![Foundations creatures in table view, with seven copies across three printings](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/set-filter.png)](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/set-filter.png)
 
 ## Screenshots
 
-[Open the interactive gallery](https://amirol52.github.io/SaveMeMTGA/) or select an image below to see it at full size. These examples use a sample collection in SaveMeMTGA 5.2 under Mono.
+[Open the interactive gallery](https://amirol52.github.io/SaveMeMTGA/) or select an image below to see it at full size. These examples use a sample collection in SaveMeMTGA 5.3 under Mono.
 
 [![Gallery with the number of owned copies on each printing](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/gallery.png)](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/gallery.png)
 
@@ -35,7 +51,7 @@ For uncached cards in view, the app asks Scryfall for the exact card name and se
 
 ## Build
 
-Download [resources.zip](https://github.com/amirol52/SaveMeMTGA/releases/download/v5.2.0/resources.zip) and extract it beside build.cmd. Run build.cmd from a Visual Studio 2022 Developer Command Prompt with the .NET Framework 4.8 targeting pack installed. The resources directory includes all embedded inputs.
+Download the [full package](https://github.com/amirol52/SaveMeMTGA/releases/download/v5.3.0/SaveMeMTGA-5.3.0.zip) or extract [resources.zip](https://github.com/amirol52/SaveMeMTGA/releases/download/v5.3.0/resources.zip) beside build.cmd in a source checkout. Run build.cmd from a Visual Studio 2022 Developer Command Prompt with the .NET Framework 4.8 targeting pack installed. The resources directory includes all embedded inputs.
 
 ## Credits
 

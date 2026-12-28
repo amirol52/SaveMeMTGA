@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SaveMeMTGA 5.2.0 · MTG Arena collection browser for Windows</title>
+<title>SaveMeMTGA 5.3.0 · MTG Arena collection browser for Windows</title>
 <meta name="description" content="Browse your MTG Arena collection by artwork, check owned quantities and export a CSV. SaveMeMTGA keeps the last synced collection on your PC.">
 <style>
 *{box-sizing:border-box}
@@ -25,7 +25,7 @@ small{display:block;font-size:13px;color:#a4bac8}
 .download:hover{background:#b3fadd}
 figure{margin:0;flex:1;min-width:0}
 .tabs{justify-content:flex-start;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-button{color:#b9ccda;background:transparent;border:1px solid transparent;border-radius:7px;font:600 14px system-ui;padding:8px 14px;cursor:pointer}
+button{color:#b9ccda;background:transparent;border:1px solid transparent;border-radius:7px;font:600 14px system-ui;padding:8px 11px;cursor:pointer}
 button[aria-pressed=true]{background:#1b3e3c;color:#99f9db;border-color:#408375}
 button:hover{color:white;border-color:#408375}
 img{display:block;width:100%;height:auto;border:1px solid #42606c;border-radius:10px;box-shadow:0 18px 42px #0005;cursor:zoom-in}
@@ -44,29 +44,32 @@ footer small{max-width:65ch}
 <nav><b><svg width="29" height="33" viewBox="0 0 29 33" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="5" width="19" height="26" rx="3"/><path d="M4 26H3Q1 26 1 23V4Q1 1 4 1H18M17.5 12L22 18L17.5 24L13 18Z"/></svg>SaveMeMTGA</b><a href="https://github.com/amirol52/SaveMeMTGA">GitHub ↗</a></nav>
 <header>
 <section>
-<div class="label">WINDOWS x64 &nbsp; / &nbsp; VERSION 5.2.0</div>
+<div class="label">WINDOWS x64 &nbsp; / &nbsp; VERSION 5.3.0</div>
 <h1>Your Arena collection, offline.</h1>
-<p>Browse cards by artwork, check how many copies you own and export a CSV. Your last synced collection stays on your PC after you close MTG Arena.</p>
-<a class="download" href="https://github.com/amirol52/SaveMeMTGA/releases/download/v5.2.0/SaveMeMTGA.exe">Download for Windows <span aria-hidden="true">↓</span></a>
+<p>Find cards by color, mana cost, type and set. See how many copies you own as you browse. Your last synced collection stays on your PC after you close MTG Arena.</p>
+<a class="download" href="https://github.com/amirol52/SaveMeMTGA/releases/download/v5.3.0/SaveMeMTGA.exe">Download for Windows <span aria-hidden="true">↓</span></a>
 <small>Windows 10 or 11 · .NET Framework 4.8 · Unsigned</small>
+<p style="font-size:15px;margin:14px 0 0"><a href="https://github.com/amirol52/SaveMeMTGA/releases/tag/v5.3.0">Release notes</a> &nbsp; · &nbsp; <a href="https://github.com/amirol52/SaveMeMTGA/releases/download/v5.3.0/SaveMeMTGA-5.3.0.zip">Source and build files</a></p>
 </section>
 <figure>
 <div class="tabs" role="group" aria-label="Choose a screenshot">
-<button aria-pressed="true" data-file="gallery.png" data-alt="SaveMeMTGA card gallery showing artwork and owned quantities" data-caption="Check copy counts on each printing.">Gallery</button>
+<button aria-pressed="true" data-file="filtered.png" data-alt="Filtered gallery of five white creatures" data-caption="White creatures with mana values 2, 3 or 5.">Filters</button>
+<button aria-pressed="false" data-file="set-filter.png" data-alt="Foundations creatures in table view" data-caption="Three Foundations creatures, seven copies in total.">Set &amp; type</button>
+<button aria-pressed="false" data-file="gallery.png" data-alt="Card gallery with copy counts" data-caption="Check copy counts on each printing.">Gallery</button>
 <button aria-pressed="false" data-file="table.png" data-alt="Sortable collection table with set, rarity, card type and Arena ID" data-caption="Sort by quantity, set or rarity.">Table</button>
 <button aria-pressed="false" data-file="detail.png" data-alt="Affectionate Indrik enlarged above the collection gallery" data-caption="Double-click a card to read its rules.">Card detail</button>
 </div>
-<a id="open" href="gallery.png" target="_blank" rel="noopener"><img id="shot" src="gallery.png" width="1432" height="981" alt="SaveMeMTGA card gallery showing artwork and owned quantities"></a>
-<figcaption aria-live="polite"><span id="caption">Check copy counts on each printing.</span> <a id="full" href="gallery.png" target="_blank" rel="noopener">Full size ↗</a>
-<small>Sample collection · Captured in SaveMeMTGA 5.2 under Mono</small></figcaption>
+<a id="open" href="filtered.png" target="_blank" rel="noopener"><img id="shot" src="filtered.png" width="1172" height="738" alt="Filtered gallery of five white creatures"></a>
+<figcaption aria-live="polite"><span id="caption">White creatures with mana values 2, 3 or 5.</span> <a id="full" href="filtered.png" target="_blank" rel="noopener">Full size ↗</a>
+<small>Sample collection · Captured in SaveMeMTGA 5.3 under Mono</small></figcaption>
 </figure>
 </header>
 <article>
 <div><h2>First sync</h2><p>Sign in to Arena and open <b>Decks → Collection</b>. Start SaveMeMTGA and select <b>Sync now</b>. The app checks again every minute while Arena runs.</p></div>
-<div><h2>New in 5.2.0</h2><p>As you scroll, the app looks up missing images by name and set on Scryfall. Cached images stay available offline. Select <b>Retry art</b> to reload missing cards.</p><a href="https://github.com/amirol52/SaveMeMTGA/releases/tag/v5.2.0">Release notes and files ↗</a></div>
+<div><h2>New in 5.3.0</h2><p>Filter by color, mana value, exact cost, card type and set. Combine filters to see matching printings and copy counts in either view.</p><a href="https://github.com/amirol52/SaveMeMTGA/releases/tag/v5.3.0">Release notes ↗</a></div>
 <div><h2>What stays local</h2><p>The bundled reader accesses Arena’s memory. Your counts stay on your PC. Scryfall receives card lookups and artwork requests.</p><a href="https://github.com/amirol52/SaveMeMTGA#privacy-and-limitations">Privacy and limitations ↗</a></div>
 </article>
-<footer><small>Unofficial fan content. Not approved or endorsed by Wizards of the Coast. Portions © Wizards of the Coast LLC. Card data and images via Scryfall.</small><a href="https://github.com/amirol52/SaveMeMTGA/blob/main/SHA256SUMS.txt">Verify downloads</a></footer>
+<footer><small>Unofficial fan content. Not approved or endorsed by Wizards of the Coast. Portions © Wizards of the Coast LLC. Card data and images via Scryfall.</small><a href="https://github.com/amirol52/SaveMeMTGA/releases/download/v5.3.0/SHA256SUMS.txt">Verify downloads</a></footer>
 </main>
 <script>
 const buttons=document.querySelectorAll('.tabs button');

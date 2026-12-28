@@ -16,7 +16,7 @@ using System.Text;
 
 [assembly: AssemblyTitle("SaveMeMTGA")]
 [assembly: AssemblyProduct("SaveMeMTGA")]
-[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.3.0.0")]
 class Library:Form {
  static string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ArenaLibrary");
  static string file=Path.Combine(dir,"Owned.json");
@@ -31,7 +31,7 @@ class Library:Form {
  CheckBox pin=new CheckBox{Text="Always on top",AutoSize=true};
  Label status=new Label{Dock=DockStyle.Bottom,Height=38,TextAlign=ContentAlignment.MiddleLeft};
  Label total=new Label{Dock=DockStyle.Top,Height=40,TextAlign=ContentAlignment.MiddleLeft};
- TextBox info=new TextBox{Dock=DockStyle.Bottom,Height=104,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None};
+ TextBox info=new TextBox{Dock=DockStyle.Bottom,Height=84,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None};
  DataGridView grid=new DataGridView();
  Button sync=new Button();
  System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=60000};
@@ -60,7 +60,7 @@ class Library:Form {
  Font badge=new Font("Segoe UI",11,FontStyle.Bold);
  void Setup(FlowLayoutPanel top){
  var toggle=action("Table",()=>{});
- toggle.Click+=(s,e)=>{gallery=!gallery;host.Visible=gallery;grid.Visible=!gallery;toggle.Text=gallery?"Table":"Gallery";if(gallery)LayoutCards();else Details();};
+ toggle.Click+=(s,e)=>{gallery=!gallery;host.Visible=gallery;grid.Visible=!gallery;toggle.Text=gallery?"Table":"Gallery";if(gallery)LayoutCards();Details();};
  top.Controls.AddRange(new Control[]{toggle,action("−",()=>{cell=Math.Max(145,cell-40);LayoutCards();}),action("+",()=>{cell=Math.Min(300,cell+40);LayoutCards();})});
  var retry=action("Retry art",()=>{failed.Clear();errors.Clear();wall.Invalidate();});
  top.Controls.Add(retry);
@@ -140,7 +140,7 @@ class Library:Form {
    }
   }
   var req=(HttpWebRequest)WebRequest.Create(url);
-  req.UserAgent="SaveMeMTGA/5.2.0 (+https://github.com/amirol52/SaveMeMTGA)";
+  req.UserAgent="SaveMeMTGA/5.3.0 (+https://github.com/amirol52/SaveMeMTGA)";
   req.Accept=api?"application/json":"image/jpeg, image/*;q=0.9";
   req.Timeout=12000;req.ReadWriteTimeout=12000;
   req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
@@ -258,13 +258,128 @@ class Library:Form {
  b.Click+=async(s,e)=>{face=1-face;await ShowFace();};
  f.Controls.Add(pic);f.Controls.Add(b);f.FormClosed+=(s,e)=>pic.Image?.Dispose();f.Show(this);await ShowFace();
  }
+ // Scryfall attributes by printing. Keep the catalog and image cache keys unchanged.
+ sealed class Attributes {
+  public readonly string Colors,SetName,Cost,Produces;
+  public readonly int ManaValue;
+  public readonly string[] Types,Costs;
+  public Attributes(string[] row){
+   Colors=row[0];ManaValue=int.Parse(row[1]);SetName=row[2];Types=row[3].Split(' ');
+   Cost=row[4];Produces=row[5];
+   Costs=Cost.Split(new[]{" // "},StringSplitOptions.None).Select(CleanCost).ToArray();
+  }
+ }
+ static string CleanCost(string s)=>s.Replace("{","").Replace("}","").Replace(" ","").ToUpperInvariant();
+ static Dictionary<string,Attributes> ReadAttributes(){
+  using(var r=new StreamReader(resource("filters")))
+   return Json().Deserialize<Dictionary<string,string[]>>(r.ReadToEnd()).ToDictionary(k=>k.Key,k=>new Attributes(k.Value));
+ }
+ static readonly Dictionary<string,Attributes> attributes=ReadAttributes();
+ static ComboBox ListBoxFor(string label,int size)=>new ComboBox{AccessibleName=label,Width=size,DropDownStyle=ComboBoxStyle.DropDownList,MaxDropDownItems=18};
+ ComboBox kind=ListBoxFor("Card type",155), expansion=ListBoxFor("Set",250), match=ListBoxFor("Color matching",122);
+ TextBox printed=new TextBox{Width=75,AccessibleName="Exact mana cost"};
+ ToolTip tips=new ToolTip();
+ List<Button> colorKeys=new List<Button>(),valueKeys=new List<Button>();
+ List<string> codes=new List<string>();
+ const string Symbols="WUBRGCM";
+ int chosen=0,values=0;
+ bool updating;
+ static Label FieldLabel(string text)=>new Label{Text=text,AutoSize=true,Padding=new Padding(0,5,0,0)};
+ void RefreshSets(){
+  updating=true;
+  string active=expansion.SelectedIndex>0?codes[expansion.SelectedIndex]:"";
+  expansion.BeginUpdate();
+  try{
+   expansion.Items.Clear();codes.Clear();
+   codes.Add("");expansion.Items.Add("All sets");
+   var sets=owned.Keys.Where(i=>attributes.ContainsKey(i)).GroupBy(i=>meta(i)[1]).OrderBy(g=>attributes[g.First()].SetName);
+   foreach(var g in sets){
+    codes.Add(g.Key);expansion.Items.Add(attributes[g.First()].SetName+" ("+g.Key.ToUpperInvariant()+")");
+   }
+   expansion.SelectedIndex=Math.Max(0,codes.IndexOf(active));
+  }finally{expansion.EndUpdate();updating=false;}
+ }
+ static readonly Color[] swatches={Color.FromArgb(255,241,200),Color.FromArgb(116,202,255),Color.FromArgb(198,171,231),Color.FromArgb(255,137,115),Color.FromArgb(131,222,146),Color.FromArgb(187,207,219),Color.FromArgb(255,199,88)};
+ void PaintKeys(){
+  for(int i=0;i<colorKeys.Count;i++)SetKey(colorKeys[i],swatches[i],(chosen&(1<<i))!=0);
+  for(int i=0;i<valueKeys.Count;i++)SetKey(valueKeys[i],mint,(values&(1<<i))!=0);
+ }
+ void SetKey(Button b,Color color,bool on){
+  b.BackColor=on?color:panel;b.ForeColor=on?bg:color;
+  b.FlatAppearance.BorderColor=on?color:Color.FromArgb(64,85,102);
+  b.FlatAppearance.MouseOverBackColor=on?ControlPaint.Light(color):Color.FromArgb(46,64,84);
+  b.AccessibleDescription=on?"Selected":"Unselected";
+ }
+ void ClearFilters(){
+  updating=true;
+  chosen=values=0;printed.Clear();search.Clear();
+  foreach(var cb in new[]{kind,expansion,match,qty,rarity})cb.SelectedIndex=0;
+  updating=false;PaintKeys();Filter();
+ }
+ void AddFilters(FlowLayoutPanel top){
+  updating=true;
+  kind.Items.AddRange(new[]{"All card types","Creature","Instant","Sorcery","Enchantment","Artifact","Planeswalker","Land","Battle","Kindred","Legendary","Basic","Snow"});
+  kind.SelectedIndex=0;
+  match.Items.AddRange(new[]{"Any color","All selected","Exact colors","Produces"});match.SelectedIndex=0;
+  tips.SetToolTip(match,"Any includes multicolor cards. All requires every selected color. Exact excludes extra colors. Produces uses mana output.");
+  tips.SetToolTip(printed,"Exact printed cost, e.g. 1WW, XG or {1}{U/R}. Leave blank for all costs.");
+  tips.SetToolTip(expansion,"Choose a set in your collection. Type the first letters of its name to jump.");
+  expansion.DropDownWidth=470;
+  foreach(var cb in new[]{kind,expansion,match})cb.SelectedIndexChanged+=(s,e)=>Filter();
+  printed.TextChanged+=(s,e)=>Filter();
+  top.SetFlowBreak(top.Controls[top.Controls.Count-1],true);
+  var colors=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=Padding.Empty};
+  colors.Controls.Add(match);
+  var labels=new[]{"White","Blue","Black","Red","Green","Colorless","Multi"};
+  for(int i=0;i<labels.Length;i++){
+   int k=i;
+   var b=action(labels[k],()=>{
+    // Colorless and multicolor are stand-alone categories.
+    chosen=(k>=5?(chosen==(1<<k)?0:1<<k):(chosen&31)^(1<<k));
+    PaintKeys();Filter();
+   });
+   b.AutoSizeMode=AutoSizeMode.GrowAndShrink;b.Margin=new Padding(2,2,2,2);
+   tips.SetToolTip(b,k==6?"Two or more colors":labels[k]+" ("+Symbols[k]+")");
+   colors.Controls.Add(b);colorKeys.Add(b);
+  }
+  var costs=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=Padding.Empty};
+  costs.Controls.Add(FieldLabel("Mana value"));
+  for(int i=0;i<=8;i++){
+   int k=i;
+   var b=action(k==8?"X":k==7?"7+":k.ToString(),()=>{values^=1<<k;PaintKeys();Filter();});
+   b.AutoSize=false;b.Size=new Size(33,30);b.Margin=new Padding(2);
+   tips.SetToolTip(b,k==8?"Cost contains X":k==7?"Mana value 7 or more":"Mana value "+k);
+   valueKeys.Add(b);costs.Controls.Add(b);
+  }
+  top.Controls.Add(colors);top.Controls.Add(costs);top.SetFlowBreak(costs,true);
+  top.Controls.AddRange(new Control[]{kind,expansion,qty,rarity,FieldLabel("Exact cost"),printed,action("Clear filters",ClearFilters)});
+  PaintKeys();updating=false;
+ }
+ static bool Matches(string id,int colors,int mode,int mana,string exact,string type,string set){
+  if(colors==0&&mana==0&&exact==""&&type==""&&set=="")return true;
+  if(!attributes.TryGetValue(id,out var a))return false;
+  if(set!=""&&meta(id)[1]!=set)return false;
+  if(type!=""&&Array.IndexOf(a.Types,type)<0)return false;
+  if(mana!=0&&(mana&(1<<Math.Min(7,a.ManaValue)))==0&&((mana&256)==0||!a.Cost.Contains("{X}")))return false;
+  if(exact!=""&&Array.IndexOf(a.Costs,exact)<0)return false;
+  if(colors==0)return true;
+  string symbols=mode==3?a.Produces:a.Colors;
+  int bits=0;
+  foreach(char c in symbols){int k=Symbols.IndexOf(c);if(k>=0)bits|=1<<k;}
+  if(colors==32)return mode==3?(bits&32)!=0:bits==0;
+  bits&=31;
+  if(colors==64)return (bits&(bits-1))!=0;
+  if(mode==2)return bits==colors;
+  if(mode==1)return (bits&colors)==colors;
+  return (bits&colors)!=0;
+ }
  public Library(){
- Text="SaveMeMTGA 5.2  •  Local collection"; Font=new Font("Segoe UI",10);
- BackColor=bg;ForeColor=Color.WhiteSmoke;Padding=new Padding(18);MinimumSize=new Size(720,550);Size=new Size(1180,850);
+ Text="SaveMeMTGA 5.3  •  Local collection"; Font=new Font("Segoe UI",10);
+ BackColor=bg;ForeColor=Color.WhiteSmoke;Padding=new Padding(18);MinimumSize=new Size(760,625);Size=new Size(1180,850);
  StartPosition=FormStartPosition.CenterScreen;
  var top=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,WrapContents=true,Padding=new Padding(0,4,0,6)};
  sync=action("Sync now",RefreshCards);
- top.Controls.AddRange(new Control[]{new Label{Text="Search",AutoSize=true,Padding=new Padding(0,5,0,0)},search,qty,rarity,sync,action("Export CSV",Export),action("Files",()=>Process.Start("explorer.exe",AppendQuotes(dir))),pin});
+ top.Controls.AddRange(new Control[]{new Label{Text="Search",AutoSize=true,Padding=new Padding(0,5,0,0)},search,sync,action("Export CSV",Export),action("Files",()=>Process.Start("explorer.exe",AppendQuotes(dir))),pin});
  qty.Items.AddRange(new[]{"All counts","1 copy","2 copies","3 copies","4+ copies"});qty.SelectedIndex=0;
  rarity.Items.AddRange(new[]{"All rarities","Common","Uncommon","Rare","Mythic","Special","Bonus"});rarity.SelectedIndex=0;
  pin.CheckedChanged+=(s,e)=>TopMost=pin.Checked;
@@ -283,10 +398,10 @@ class Library:Form {
  grid.SelectionChanged+=(s,e)=>Details();
  search.TextChanged+=(s,e)=>Filter();qty.SelectedIndexChanged+=(s,e)=>Filter();rarity.SelectedIndexChanged+=(s,e)=>Filter();
  info.BackColor=panel;info.ForeColor=ForeColor;status.ForeColor=mint;
- Setup(top);Controls.Add(host);Controls.Add(grid);Controls.Add(info);Controls.Add(status);Controls.Add(total);Controls.Add(top);
- Controls.Add(new Label{Text="My collection     ·     Double-click to enlarge",Dock=DockStyle.Top,Height=46,Font=new Font("Segoe UI",20,FontStyle.Bold)});
+ Setup(top);AddFilters(top);Controls.Add(host);Controls.Add(grid);Controls.Add(info);Controls.Add(status);Controls.Add(total);Controls.Add(top);
+
  if(File.Exists(file)){owned=Read(File.ReadAllText(file));saved=File.GetLastWriteTime(file).ToString("g");}
- Filter();timer.Tick+=(s,e)=>RefreshCards();Shown+=(s,e)=>{timer.Start();RefreshCards();};
+ RefreshSets();Filter();timer.Tick+=(s,e)=>RefreshCards();Shown+=(s,e)=>{timer.Start();RefreshCards();};
  }
  static string AppendQuotes(string s)=>"\""+s+"\"";
  static Dictionary<string,int> Read(string text){
@@ -301,15 +416,21 @@ class Library:Form {
  int i=gallery?selected:(grid.CurrentCell?.RowIndex??-1);
  if(i<0||i>=view.Count){info.Text=owned.Count==0?"Open Arena, sign in and visit Decks > Collection. Your first successful sync will be saved here.":"No matching cards.";return;}
  string id=view[i];var m=meta(id);
- info.Text=m[0]+"    "+m[5]+"    •    "+owned[id]+" owned    •    "+m[4]+Environment.NewLine+m[6].Replace("\n",Environment.NewLine);
+ var detail=attributes.TryGetValue(id,out var a)?a.Cost+"   •   MV "+a.ManaValue+"   •   "+meta(id)[1].ToUpperInvariant():m[5];
+ info.Text=m[0]+"    "+detail+"    •    "+owned[id]+" owned    •    "+m[4]+Environment.NewLine+m[6].Replace("\n",Environment.NewLine);
  }
  void Filter(){
+ if(updating)return;
+ string set=expansion.SelectedIndex>0?codes[expansion.SelectedIndex]:"";
+ string type=kind.SelectedIndex>0?kind.Text:"";
+ string cost=CleanCost(printed.Text);
+ int mode=match.SelectedIndex;
  string q=search.Text.Trim();int n=qty.SelectedIndex;
- var ids=owned.Keys.Where(id=>(n==0||Math.Min(4,owned[id])==n)&&(rarity.SelectedIndex==0||meta(id)[3].Equals(rarity.Text,StringComparison.OrdinalIgnoreCase))&&(q==""||id.Contains(q)||meta(id).Take(7).Any(v=>v.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0)));
+ var ids=owned.Keys.Where(id=>Matches(id,chosen,mode,values,cost,type,set)&&(n==0||Math.Min(4,owned[id])==n)&&(rarity.SelectedIndex==0||meta(id)[3].Equals(rarity.Text,StringComparison.OrdinalIgnoreCase))&&(q==""||id.Contains(q)||meta(id).Take(7).Any(v=>v.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0)));
  view=(desc?ids.OrderByDescending(i=>Value(i,sort)):ids.OrderBy(i=>Value(i,sort))).ThenBy(i=>i).ToList();
- selected=view.Count==0?-1:0;bar.Value=0;LayoutCards();grid.RowCount=view.Count;grid.Invalidate();
+ selected=view.Count==0?-1:0;bar.Value=0;LayoutCards();grid.RowCount=view.Count;if(view.Count>0&&grid.Visible){grid.CurrentCell=grid[0,0];grid.FirstDisplayedScrollingRowIndex=0;}grid.Invalidate();
  foreach(DataGridViewColumn c in grid.Columns)c.HeaderCell.SortGlyphDirection=c.Index==sort?(desc?SortOrder.Descending:SortOrder.Ascending):SortOrder.None;
- total.Text=$"{view.Count:N0} of {owned.Count:N0} printings     •     {owned.Values.Sum(x=>(long)x):N0} copies owned     •     "+(saved==""?"No saved collection":"Last sync "+saved);
+ total.Text=$"{view.Count:N0} of {owned.Count:N0} printings     •     {view.Sum(id=>(long)owned[id]):N0} copies shown     •     "+(saved==""?"No saved collection":"Last sync "+saved);
  Details();
  }
  void Export(){
@@ -380,7 +501,7 @@ class Library:Form {
  }else File.Move(tmp,file);
  bool changed=next.Count!=owned.Count||next.Any(x=>!owned.ContainsKey(x.Key)||owned[x.Key]!=x.Value);
  owned=next;saved=DateTime.Now.ToString("g");
- if(changed)Filter();else total.Text=total.Text.Split(new[]{"Last sync"},StringSplitOptions.None)[0]+"Last sync "+saved;
+ if(changed){RefreshSets();Filter();}else total.Text=total.Text.Split(new[]{"Last sync"},StringSplitOptions.None)[0]+"Last sync "+saved;
  status.Text="Synced locally   •   Checking every minute";
  }catch(Exception ex){status.Text=ex.Message+"   •   Saved data retained.";}
  finally{busy=false;sync.Enabled=true;}

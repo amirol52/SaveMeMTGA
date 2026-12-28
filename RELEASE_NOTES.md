@@ -1,3 +1,15 @@
+# SaveMeMTGA 5.3.0 · Windows x64 preview
+
+Close the older app and run SaveMeMTGA.exe. The new version reuses your saved collection and cached artwork in %LOCALAPPDATA%\ArenaLibrary.
+
+- Filter by card color, mana produced, mana value, exact printed cost, card type and set. Choose multiple colors or mana values at once.
+- Combine filters with text search, rarity and copy count. Switching between gallery and table keeps the current selections. **Clear filters** resets them all.
+- See the total number of matching printings and copies. The selected card now shows its mana value and set code.
+- Filter data for 20,573 printings is bundled for offline use. No new network requests are required to filter. Artwork for uncached cards still loads from Scryfall.
+- Export CSV continues to include the entire collection.
+
+The unsigned build passed 30 checks under Mono with a sample collection, including filter combinations, switching views and retaining the chosen set when refreshing the list. Native Windows and live game sync remain unverified.
+
 # SaveMeMTGA 5.2.0 · Windows x64 preview
 
 Close 5.1.0 and launch the new SaveMeMTGA.exe. Existing collection snapshots and cached images stay in place.
