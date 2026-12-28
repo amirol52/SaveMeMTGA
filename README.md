@@ -8,11 +8,11 @@ Browse the MTG Arena cards you own while playing or after closing the game. Each
 
 [Open the interactive gallery](https://amirol52.github.io/SaveMeMTGA/) or select an image below to see it at full size. These examples use a sample collection in SaveMeMTGA 5.2 under Mono.
 
-[![Gallery with the number of owned copies on each printing](gallery.png)](gallery.png)
+[![Gallery with the number of owned copies on each printing](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/gallery.png)](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/gallery.png)
 
 | Sortable collection table | Enlarged card view |
 | --- | --- |
-| [![Table with quantities, sets and Arena IDs](table.png)](table.png) | [![Affectionate Indrik in the card viewer](detail.png)](detail.png) |
+| [![Table with quantities, sets and Arena IDs](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/table.png)](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/table.png) | [![Affectionate Indrik in the card viewer](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/detail.png)](https://raw.githubusercontent.com/amirol52/SaveMeMTGA/main/detail.png) |
 
 ## First sync
 
